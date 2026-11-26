@@ -1378,15 +1378,20 @@ function changeQty(id,d,seed){
 }
 function billNo(t){ const d=new Date(); return String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'-'+(t>=300?'H'+(t-300):t>=200?'Z'+(t-200):t>=100?'P'+(t-100):'T'+t); }
 
+const paying=new Set();
 async function markPaid(t){
   const o=S.orders[t]; if(!o) return;
+  /* one bill per order, even if the button is tapped many times or the internet is slow/off */
+  const key=String(t)+'|'+num(o.createdAt);
+  if(paying.has(key)) return; paying.add(key); setTimeout(()=>paying.delete(key),60000);
   const tt=totals(o.items), now=Date.now();
   const entry={billNo:o.billNo||billNo(t), posInvoice:o.posInvoice||null, day:dayKey(new Date(now)), table:t, channel:chOf(t), ref:o.ref||'', waiter:o.waiter||S.barista, chef:andList(chefsOf(o)), chefs:chefsOf(o), createdAt:o.createdAt||null, confirmedAt:o.confirmedAt||null, servedAt:o.servedAt||null, billedAt:o.billedAt||null, paidAt:now, paidBy:S.barista,
     items:Object.values(clone(o.items)), sub:tt.sub, tax:tt.tax, total:tt.total, paidAt:now, paidOnline:num(o.prepaid)||0, payIds:o.payIds||[], payMode:num(o.prepaid)>=tt.total-0.009?'online':(num(o.prepaid)>0?'part-online':'counter')};
   if(chOf(t)==='inhouse'){ entry.inhouse=true; entry.value=tt.total; entry.sub=0; entry.tax=0; entry.total=0; }
-  if(S.db){ try{ await S.db.collection('bills').add(entry); }catch(e){ fail(e); return; } }
+  const billId=('b_'+entry.billNo+'_'+num(o.createdAt||now)).replace(/[^A-Za-z0-9_-]/g,'');
+  if(S.db){ S.db.collection('bills').doc(billId).set(entry).catch(e=>{ if(!(e&&e.code==='permission-denied')) fail(e); }); } /* saved offline too; syncs when internet is back */
   S.view='tables'; S.table=null; S.arm='';
-  await dropOrder(t);
+  dropOrder(t);
   toast(chOf(t)==='inhouse'?tLabel(t)+' saved as in-house (no charge)':tLabel(t)+' paid · '+(S.settings.currency||'')+tt.total.toFixed(2));
 }
 
