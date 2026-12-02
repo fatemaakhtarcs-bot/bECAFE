@@ -280,6 +280,24 @@ table.att tbody th.nm{text-transform:none;letter-spacing:0;font-size:15px;color:
 table.att .tot{border-left:1px solid var(--line)}
 table.att td.r:nth-child(4),table.att th.r:nth-child(4){border-right:2px solid var(--line)}
 .msearch{max-width:420px}
+.dsearch{position:relative;margin:0 0 12px}
+.dsearch .inp{width:100%;min-height:54px;padding-left:44px;padding-right:46px;font-size:17px;font-weight:700;border:2px solid var(--brown);border-radius:16px}
+.dsico{position:absolute;left:14px;top:15px;font-size:18px;pointer-events:none}
+.dsclr{position:absolute;right:8px;top:8px;width:38px;height:38px;border-radius:50%;border:0;background:var(--line);font-size:16px;font-weight:900;cursor:pointer;color:inherit}
+.ddrop:empty{display:none}
+.ddrop{margin-top:6px;background:var(--surface);border:2px solid var(--brown);border-radius:16px;overflow:hidden;box-shadow:0 10px 24px -14px rgba(58,31,18,.45)}
+.drow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+.drow:first-child{border-top:0}
+.dname{min-width:0;font-weight:600;font-size:16px;line-height:1.25}
+.dname b{font-weight:900;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.dname small{display:block;color:var(--muted);font-size:12.5px;font-weight:600;margin-top:2px}
+.dbtns{display:flex;gap:6px;flex:none}
+.dadd{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid var(--brown);background:var(--surface);color:var(--brown);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.dadd i{font-style:normal;font-size:19px;font-weight:900}
+.dadd em{font-style:normal;background:var(--brown);color:var(--accent-fg,#fff);border-radius:999px;padding:1px 7px;font-size:13px}
+.dadd.on{background:#FFF6DA}
+.dsz{background:var(--brown);color:var(--accent-fg,#fff);border-radius:6px;padding:0 5px;font-size:12px}
+.dnone{padding:14px;color:var(--muted);font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .mcard .mfoot+.mfoot{margin-top:0;padding-top:6px}
 .mcard .sz{font-weight:800;font-size:13px;background:var(--surface-2);border-radius:6px;padding:2px 7px;margin-right:auto}
@@ -922,9 +940,9 @@ function viewOrder(){
     actions = `<div class="actions"><button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button><button type="button" class="btn primary grow" data-act="saveEdit" ${tt.count?'':'disabled'}>Save changes</button></div>
       ${isOwner()?`<button type="button" class="linkbtn danger" data-act="cancelOrder">${S.arm==='cancel-'+t?'Tap again to cancel the whole order':'Cancel whole order'}</button>`:''}`;
   } else if(st==='confirmed'||st==='billed'){
-    actions = S.askInv===t && st==='confirmed' ? trail(o)+`<form class="invform" id="fInv" autocomplete="off"><label for="posInv">🧾 Enter the <b>POS invoice number</b> (6 digits) from the POS machine bill</label>
-        <input id="posInv" class="inp num" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="e.g. 004512" value="${esc(S.invDraft||'')}" aria-describedby="invHelp">
-        ${S.invErr?`<p class="err" id="invHelp">${esc(S.invErr)}</p>`:'<p class="muted" id="invHelp" style="font-size:13px">The bill is made only after the POS invoice number is entered.</p>'}
+    actions = S.askInv===t && st==='confirmed' ? trail(o)+`<form class="invform" id="fInv" autocomplete="off"><label for="posInv">🧾 <b>POS invoice number</b> from the POS machine bill</label>
+        <input id="posInv" class="inp num" type="text" inputmode="numeric" maxlength="7" placeholder="e.g. ${INV_START}" value="${esc(S.invDraft||'')}" aria-describedby="invHelp">
+        ${S.invErr?`<p class="err" id="invHelp">${esc(S.invErr)}</p>`:'<p class="muted" id="invHelp" style="font-size:13px">The next number is filled in for you. Change it if the POS bill shows a different number.</p>'}
         <div class="actions"><button type="button" class="btn ghost grow" data-act="invCancel">Cancel</button><button type="submit" class="btn dark grow">Generate bill</button></div></form>`
       : trail(o)+`<div class="actions"><button type="button" class="btn ghost grow" data-act="startEdit">Edit order</button>${waitingKitchen(o)?`<button type="button" class="btn dark grow" data-act="genBill" aria-disabled="true" style="opacity:.55">Bill after kitchen serves</button>`:`<button type="button" class="btn dark grow" data-act="genBill">${st==='billed'?'View bill':'Generate bill'}</button>`}</div>
       ${waitingKitchen(o)?`<p class="muted" style="font-size:13px;margin:6px 0 0">🍳 Bill unlocks after the kitchen taps <b>Mark as served</b>.</p>`:''}`;
@@ -939,6 +957,10 @@ function viewOrder(){
   <div class="oseg" role="group" aria-label="Show menu or order"><button type="button" data-act="oseg" data-s="menu" aria-pressed="${(S.oseg||'menu')==='menu'}">🍽️ Menu<small>add items</small></button><button type="button" class="${tt.count?'has':''}" data-act="oseg" data-s="order" aria-pressed="${S.oseg==='order'}">🧺 Order (${tt.count})<small class="num">${money(tt.total)}</small></button></div>
   <div class="orderwrap seg-${S.oseg==='order'?'order':'menu'}">
     <section class="menu" aria-label="Menu">
+      ${locked||!avail.length?'':`<div class="dsearch"><label for="dishSearch" class="sr">Find a dish</label><span class="dsico" aria-hidden="true">🔍</span>
+        <input id="dishSearch" class="inp" type="search" placeholder="Type to find a dish… e.g. ho for Hot Chocolate" value="${esc(S.dq||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="dishDrop">
+        ${S.dq?'<button type="button" class="dsclr" data-act="dishClear" aria-label="Clear search">✕</button>':''}
+        <div id="dishDrop" class="ddrop" role="listbox" aria-label="Matching dishes">${dishDrop(items)}</div></div>`}
       ${cats.length?`<div class="catpick"><div class="cbhead"><span class="cbt">📋 Choose category</span><span class="cbh">swipe ‹ ›</span></div>
         <div class="catrowwrap"><button type="button" class="carr" data-act="catScroll" data-d="-1" aria-label="Scroll categories left">‹</button><div class="catrow">${cats.map(c=>`<button type="button" class="catpill" data-act="catPick" data-c="${esc(c)}" aria-pressed="${S.cat===c}">${esc(c)}</button>`).join('')}</div><button type="button" class="carr" data-act="catScroll" data-d="1" aria-label="Scroll categories right">›</button></div></div>`:''}
       ${locked?'':`<details class="extrabox" ${S.keepExtras?'open':''}><summary>+ Extras from stock (chips, mints, juice…)</summary>
@@ -1068,22 +1090,51 @@ function trail(o,small){ if(!o) return ''; const steps=[['📝','Taken',o.create
 function serveTag(o,st){ if(!o||!(st==='confirmed'||st==='billed')||!needsKitchen(o)) return '';
   const who=chefsOf(o).length?' · '+esc(andList(chefsOf(o))):'';
   return o.served?`<span class="tserve done">🍽️ Served${o.servedAt?' '+esc(timeStr(o.servedAt)):''}${who}</span>`:`<span class="tserve">🍳 Preparing${who||' · not started'}</span>`; }
+/* Real POS invoice numbers start at 1861 (2 Dec 2026). Test numbers from before this are ignored. */
+const INV_START=1861, INV_FROM=new Date('2026-12-02T00:00:00+05:30').getTime();
+const invNorm=v=>String(v==null?'':v).replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+const invReal=(v,ts)=>{ const n=Number(invNorm(v)); return n>=INV_START && n<INV_START+500000 && (!ts||num(ts)>=INV_FROM); };
+async function nextInv(t){
+  let hi=INV_START-1; const see=(v,ts)=>{ if(invReal(v,ts)) hi=Math.max(hi,Number(invNorm(v))); };
+  Object.values(S.orders).forEach(o=>{ if(o.table!==t) see(o.posInvoice,o.billedAt||Date.now()); });
+  (S.dayBills||[]).forEach(b=>see(b.posInvoice,b.billedAt||b.paidAt));
+  if(S.db){ try{ const q=await S.db.collection('bills').orderBy('paidAt','desc').limit(40).get(); q.docs.forEach(d=>{ const b=d.data(); see(b.posInvoice,b.billedAt||b.paidAt); }); }catch(e){} }
+  return String(hi+1); }
 function needsPOS(t){ const c=chOf(t); return c==='dinein'||c==='takeaway'; }
-async function invUsed(v,t){
-  const hitO=Object.values(S.orders).find(o=>o.table!==t && String(o.posInvoice||'')===v); if(hitO) return tLabel(hitO.table)+' (open order)';
-  const hitB=(S.dayBills||[]).find(b=>String(b.posInvoice||'')===v); if(hitB) return tLabel(hitB.table)+' bill '+(hitB.billNo||'');
-  if(S.db){ try{ const q=await S.db.collection('bills').where('posInvoice','==',v).limit(1).get(); if(q.docs.length){ const b=q.docs[0].data(); return tLabel(b.table)+' bill on '+fmtDay(b.day||dayKey()); } }catch(e){} }
+async function invUsed(v,t){ /* only real invoices (from 1861, billed from 2 Dec 2026) count as already used; old test bills are ignored */
+  const same=x=>invNorm(x)===v;
+  const hitO=Object.values(S.orders).find(o=>o.table!==t && same(o.posInvoice) && invReal(o.posInvoice,o.billedAt||Date.now())); if(hitO) return tLabel(hitO.table)+' (open order)';
+  const hitB=(S.dayBills||[]).find(b=>same(b.posInvoice) && invReal(b.posInvoice,b.billedAt||b.paidAt)); if(hitB) return tLabel(hitB.table)+' bill '+(hitB.billNo||'');
+  if(S.db){ try{ for(const key of [v,v.padStart(6,'0')]){ const q=await S.db.collection('bills').where('posInvoice','==',key).limit(5).get();
+    const d=q.docs.map(x=>x.data()).find(b=>invReal(b.posInvoice,b.billedAt||b.paidAt)); if(d) return tLabel(d.table)+' bill on '+fmtDay(d.day||dayKey()); } }catch(e){} }
   return ''; }
 document.addEventListener('submit', async e=>{ if(!e.target||e.target.id!=='fInv') return; e.preventDefault(); e.stopImmediatePropagation();
-  const t=S.table, o=S.orders[t]; if(!o) return; const inp=document.getElementById('posInv'); const v=String(inp?inp.value:'').replace(/\D/g,'');
+  const t=S.table, o=S.orders[t]; if(!o) return; const inp=document.getElementById('posInv'); const v=invNorm(inp?inp.value:'');
   S.invDraft=v;
-  if(!/^\d{6}$/.test(v)){ S.invErr='Enter exactly 6 digits (you typed '+v.length+').'; render(true); setTimeout(()=>{ const i=document.getElementById('posInv'); if(i) i.focus(); },30); return; }
+  if(!v||Number(v)<INV_START){ S.invErr=v?'Invoice numbers now start from '+INV_START+'. Check the POS bill.':'Type the invoice number from the POS bill.'; render(true); setTimeout(()=>{ const i=document.getElementById('posInv'); if(i) i.focus(); },30); return; }
   const used=await invUsed(v,t);
   if(used){ S.invErr='Invoice '+v+' is already used on '+used+'. Check the POS bill.'; render(true); setTimeout(()=>{ const i=document.getElementById('posInv'); if(i) i.focus(); },30); return; }
   S.askInv=null; S.invErr=''; S.invDraft='';
   putOrder(t,{...clone(o),posInvoice:v,status:'billed',billNo:o.billNo||billNo(t),billedAt:Date.now()});
   S.view='bill'; render(true); window.scrollTo(0,0); toast('Bill made with POS invoice '+v); }, true);
-$main.addEventListener('input', e=>{ if(e.target.id!=='posInv') return; const c=e.target.value.replace(/\D/g,'').slice(0,6); if(c!==e.target.value) e.target.value=c; S.invDraft=c; });
+$main.addEventListener('input', e=>{ if(e.target.id!=='posInv') return; const c=e.target.value.replace(/\D/g,'').slice(0,7); if(c!==e.target.value) e.target.value=c; S.invDraft=c; });
+/* dish finder: words that START with what was typed, across all categories */
+function dishMatches(q){ q=String(q||'').trim().toLowerCase().replace(/\s+/g,' '); if(!q) return [];
+  const avail=S.menu.filter(m=>m.available!==false), out=[];
+  avail.forEach(m=>{ const n=m.name.toLowerCase(); let rank=-1;
+    if(n.startsWith(q)) rank=0; else if(n.split(/[\s\-\/(]+/).some((w,i,a)=>a.slice(i).join(' ').startsWith(q))) rank=1; else if(q.length>=3&&n.includes(q)) rank=2;
+    if(rank>=0) out.push([rank,m]); });
+  return out.sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).map(x=>x[1]).slice(0,15); }
+function dishDrop(items){ const q=(S.dq||'').trim(); if(!q) return '';
+  const list=dishMatches(q); if(!list.length) return `<div class="dnone">No dish starts with “${esc(q)}”</div>`;
+  const cur=S.settings.currency||'₹';
+  return list.map(m=>{ const sizes=num(m.priceL)>0?[['M',m.price,m.id+'|M'],['L',m.priceL,m.id+'|L']]:[['',m.price,m.id]];
+    const n=esc(m.name), i=m.name.toLowerCase().indexOf(q.toLowerCase());
+    const hl=i>=0?esc(m.name.slice(0,i))+'<b>'+esc(m.name.slice(i,i+q.length))+'</b>'+esc(m.name.slice(i+q.length)):n;
+    return `<div class="drow" role="option"><div class="dname">${hl}<small>${esc(m.cat||'')}</small></div><div class="dbtns">${sizes.map(([sz,pr,key])=>{ const qn=items&&items[key]?num(items[key].qty):0;
+      return `<button type="button" class="dadd${qn?' on':''}" data-act="dishAdd" data-id="${esc(key)}" aria-label="Add ${n}${sz?' '+sz:''}">${sz?`<span class="dsz">${sz}</span>`:''}<span class="num">${esc(cur)}${num(pr).toLocaleString('en-IN')}</span>${qn?`<em class="num">×${qn}</em>`:'<i>+</i>'}</button>`; }).join('')}</div></div>`; }).join(''); }
+$main.addEventListener('input', e=>{ if(e.target.id!=='dishSearch') return; S.dq=e.target.value; const d=document.getElementById('dishDrop'); if(d) d.innerHTML=dishDrop(itemsFor(S.table));
+  const w=e.target.parentNode; let c=w.querySelector('.dsclr'); if(S.dq&&!c){ w.insertAdjacentHTML('beforeend','<button type="button" class="dsclr" data-act="dishClear" aria-label="Clear search">✕</button>'); } else if(!S.dq&&c) c.remove(); });
 function chefsOf(o){ return Array.isArray(o&&o.chefs)?o.chefs:(o&&o.chef?[o.chef]:[]); }
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' & '+a[a.length-1];
 function takerOf(t){ const o=S.orders[t]; const w=(S.takenBy&&S.takenBy[t])||(o&&o.waiter)||''; return (w==='Barista'||w==='Owner')?'':w; }
@@ -1404,10 +1455,12 @@ const ACT = {
   catScroll(el){ const r=document.querySelector('.catrow'); if(r) r.scrollBy({left:Number(el.dataset.d)*Math.max(160,r.clientWidth*0.7),behavior:'smooth'}); },
   catNav(el){ const t=S.table, cats=[]; S.menu.filter(m=>m.available!==false).forEach(m=>{ if(m.cat&&!cats.includes(m.cat)) cats.push(m.cat); }); const i=cats.indexOf(S.cat)+Number(el.dataset.d); if(i>=0&&i<cats.length){ S.cat=cats[i]; render(true); const c=[...document.querySelectorAll('.oseg,.catpick')].find(x=>x.offsetParent); if(c) c.scrollIntoView({block:'start'}); } },
   invCancel(){ S.askInv=null; S.invErr=''; S.invDraft=''; render(true); },
-  openTable(el){ const t=Number(el.dataset.t); S.table=t; S.sheet=false; S.oseg=(statusOf(t)==='confirmed'||statusOf(t)==='billed')?'order':'menu'; S.askInv=null; S.invErr=''; S.cat='all'; S.q=''; S.arm=''; S.view = statusOf(t)==='billed' && !S.draft[t] ? 'bill' : 'order'; render(true); window.scrollTo(0,0); },
+  openTable(el){ const t=Number(el.dataset.t); S.table=t; S.sheet=false; S.oseg=(statusOf(t)==='confirmed'||statusOf(t)==='billed')?'order':'menu'; S.askInv=null; S.invErr=''; S.cat='all'; S.q=''; S.dq=''; S.arm=''; S.view = statusOf(t)==='billed' && !S.draft[t] ? 'bill' : 'order'; render(true); window.scrollTo(0,0); },
   cat(el){ S.cat=el.dataset.c; S.secOpen=false; render(true); const m=document.querySelector('.menu'); if(m) m.scrollTop=0; },
   secToggle(){ S.secOpen=!S.secOpen; render(true); },
   qty(el){ changeQty(el.dataset.id, Number(el.dataset.d)); },
+  dishAdd(el){ const a=document.activeElement; if(a&&a.blur) a.blur(); changeQty(el.dataset.id,1); render(true); const m=S.menu.find(x=>x.id===String(el.dataset.id).split('|')[0]); if(m) toast('Added '+m.name); },
+  dishClear(){ S.dq=''; render(true); const i=document.getElementById('dishSearch'); if(i) i.focus(); },
   restore(el){ const t=S.table, c=S.orders[t].confirmed[el.dataset.id]; if(S.draft[t]&&c){ S.draft[t][el.dataset.id]=clone(c); render(); } },
   clearOrder(){ const t=S.table; if(S.arm!=='clear-'+t){ S.arm='clear-'+t; render(true); return; } S.arm=''; dropOrder(t); },
   takenBy(el){ const t=S.table, n=el.dataset.n; S.takenBy=S.takenBy||{}; S.takenBy[t]=n; const o=S.orders[t]; if(o) putOrder(t,{...clone(o),waiter:n}); else render(true); toast('Order taken by '+n); },
@@ -1456,7 +1509,9 @@ const ACT = {
     delete S.draft[t]; S.arm=''; S.view='tables'; dropOrder(t); toast('Order for '+tLabel(t)+' cancelled'); },
   genBill(){ const t=S.table, o=S.orders[t]; if(!o) return;
     if(waitingKitchen(o)){ toast('Kitchen has not served '+tLabel(t)+' yet'); return; }
-    if(o.status!=='billed' && needsPOS(t) && !/^\d{6}$/.test(String(o.posInvoice||''))){ S.askInv=t; S.invDraft=''; S.invErr=''; S.sheet=true; render(true); setTimeout(()=>{ const i=document.getElementById('posInv'); if(i) i.focus(); },50); return; }
+    if(o.status!=='billed' && needsPOS(t) && !invReal(o.posInvoice,o.billedAt||Date.now())){ S.askInv=t; S.invDraft=''; S.invErr=''; S.sheet=true; render(true);
+      nextInv(t).then(n=>{ if(S.askInv!==t||S.invDraft) return; S.invDraft=n; const i=document.getElementById('posInv'); if(i&&!i.value){ i.value=n; i.select(); } });
+      setTimeout(()=>{ const i=document.getElementById('posInv'); if(i) i.focus(); },50); return; }
     if(o.status!=='billed') putOrder(t,{...clone(o),status:'billed',billNo:o.billNo||billNo(t),billedAt:Date.now()});
     S.view='bill'; render(true); window.scrollTo(0,0); },
   markPaid(){ const t=S.table; if(S.arm!=='paid-'+t){ S.arm='paid-'+t; render(true); return; } markPaid(t); },
@@ -2153,7 +2208,7 @@ $main.addEventListener('search', e=>{ if(e.target.id==='billSearch'){ S.billQ=e.
 
 Object.assign(ACT,{
   newChannel(el){ const ch=el.dataset.ch, base=ch==='inhouse'?300:ch==='zomato'?200:100; let n=1; while(S.orders[base+n]||S.draftNew===base+n&&false) n++; if(n>99) n=99;
-    S.table=base+n; S.cat='all'; S.q=''; S.arm=''; S.oseg='menu'; S.view='order'; render(true); window.scrollTo(0,0); },
+    S.table=base+n; S.cat='all'; S.q=''; S.dq=''; S.arm=''; S.oseg='menu'; S.view='order'; render(true); window.scrollTo(0,0); },
   billCh(el){ S.billCh=el.dataset.c; render(true); }
 });
 $main.addEventListener('change', e=>{ if(e.target.id==='paperW'){ lsSet('becafe.paper',e.target.value); toast('Paper set to '+e.target.value+' mm'); } });
