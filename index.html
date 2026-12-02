@@ -1090,8 +1090,8 @@ function trail(o,small){ if(!o) return ''; const steps=[['📝','Taken',o.create
 function serveTag(o,st){ if(!o||!(st==='confirmed'||st==='billed')||!needsKitchen(o)) return '';
   const who=chefsOf(o).length?' · '+esc(andList(chefsOf(o))):'';
   return o.served?`<span class="tserve done">🍽️ Served${o.servedAt?' '+esc(timeStr(o.servedAt)):''}${who}</span>`:`<span class="tserve">🍳 Preparing${who||' · not started'}</span>`; }
-/* Real POS invoice numbers start at 1861 (2 Dec 2026). Test numbers from before this are ignored. */
-const INV_START=1861, INV_FROM=new Date('2026-12-02T00:00:00+05:30').getTime();
+/* Real POS invoice numbers start at 1863 (2 Dec 2026). Test numbers from before this are ignored. */
+const INV_START=1863, INV_FROM=new Date('2026-12-02T00:00:00+05:30').getTime();
 const invNorm=v=>String(v==null?'':v).replace(/\D/g,'').replace(/^0+(?=\d)/,'');
 const invReal=(v,ts)=>{ const n=Number(invNorm(v)); return n>=INV_START && n<INV_START+500000 && (!ts||num(ts)>=INV_FROM); };
 async function nextInv(t){
